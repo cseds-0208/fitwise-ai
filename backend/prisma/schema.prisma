@@ -1,0 +1,259 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id              String            @id @default(uuid())
+  email           String            @unique
+  passwordHash    String
+  name            String
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  profile         UserProfile?
+  nutritionTarget NutritionTarget?
+  mealLogs        MealLog[]
+  waterLogs       WaterLog[]
+  dietPlans       DietPlan[]
+  workoutPlans    WorkoutPlan[]
+  workoutSessions WorkoutSession[]
+  progressLogs    ProgressLog[]
+  aiConversations AIConversation[]
+}
+
+model UserProfile {
+  id                 String   @id @default(uuid())
+  userId             String   @unique
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  age                Int
+  heightCm           Float
+  weightKg           Float
+  gender             String   // male, female, other
+  activityLevel      String   // sedentary, lightly_active, moderately_active, very_active, extra_active
+  fitnessExperience  String   // beginner, intermediate, advanced
+  fitnessGoal        String   // fat_loss, muscle_gain, weight_gain, maintenance, general_fitness
+  dietaryPreference  String   // non_vegetarian, vegetarian, vegan, other
+  allergies          String   // comma-separated: e.g. "nuts, dairy" or "none"
+  preferredCuisine   String   // mediterranean, indian, american, asian, mexican, italian, continental
+  foodBudget         String   // low, medium, high
+  workoutDaysPerWeek Int      @default(4)
+  workoutDurationMin Int      @default(45)
+  workoutLocation    String   // gym, home, outdoor
+  isOnboarded        Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model NutritionTarget {
+  id                 String   @id @default(uuid())
+  userId             String   @unique
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dailyCalories      Int
+  dailyProteinGrams  Int
+  dailyCarbsGrams    Int
+  dailyFatGrams      Int
+  dailyWaterGlasses  Int      @default(10) // ~2.5L
+  bmr                Int
+  tdee               Int
+  disclaimerNote     String   @default("Nutrition and calorie estimates are approximate and for general fitness purposes. This app does not provide medical diagnosis or treatment.")
+  calculatedAt       DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model Food {
+  id           String        @id @default(uuid())
+  name         String
+  servingSize  Float
+  servingUnit  String        // g, ml, egg, slice, cup, bowl, piece
+  calories     Float
+  protein      Float
+  carbs        Float
+  fat          Float
+  fiber        Float         @default(0)
+  category     String        // protein, carbohydrates, vegetables, fruits, dairy, healthy_fats, snacks_sweets, prepared_meals
+  cuisine      String        // global, indian, mediterranean, american, asian, mexican, italian
+  isVegetarian Boolean       @default(false)
+  isVegan      Boolean       @default(false)
+  allergens    String?       // comma-separated allergens
+  isCustom     Boolean       @default(false)
+  createdById  String?
+  createdAt    DateTime      @default(now())
+  mealItems    MealLogItem[]
+}
+
+model MealLog {
+  id        String        @id @default(uuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String        // YYYY-MM-DD
+  mealType  String        // breakfast, morning_snack, lunch, evening_snack, dinner
+  notes     String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  items     MealLogItem[]
+
+  @@index([userId, date])
+}
+
+model MealLogItem {
+  id              String   @id @default(uuid())
+  mealLogId       String
+  mealLog         MealLog  @relation(fields: [mealLogId], references: [id], onDelete: Cascade)
+  foodId          String?
+  food            Food?    @relation(fields: [foodId], references: [id], onDelete: SetNull)
+  foodName        String
+  servingQuantity Float    @default(1.0)
+  servingUnit     String
+  calories        Float
+  protein         Float
+  carbs           Float
+  fat             Float
+  fiber           Float    @default(0)
+  createdAt       DateTime @default(now())
+}
+
+model WaterLog {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String   // YYYY-MM-DD
+  glasses   Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, date])
+}
+
+model DietPlan {
+  id             String     @id @default(uuid())
+  userId         String
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title          String
+  targetCalories Int
+  targetProtein  Int
+  targetCarbs    Int
+  targetFat      Int
+  isActive       Boolean    @default(true)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  meals          DietMeal[]
+}
+
+model DietMeal {
+  id            String         @id @default(uuid())
+  dietPlanId    String
+  dietPlan      DietPlan       @relation(fields: [dietPlanId], references: [id], onDelete: Cascade)
+  mealType      String         // breakfast, morning_snack, lunch, evening_snack, dinner
+  title         String
+  totalCalories Float
+  totalProtein  Float
+  totalCarbs    Float
+  totalFat      Float
+  items         DietMealItem[]
+}
+
+model DietMealItem {
+  id         String   @id @default(uuid())
+  dietMealId String
+  dietMeal   DietMeal @relation(fields: [dietMealId], references: [id], onDelete: Cascade)
+  foodId     String?
+  name       String
+  quantity   Float
+  unit       String
+  calories   Float
+  protein    Float
+  carbs      Float
+  fat        Float
+}
+
+model WorkoutPlan {
+  id          String       @id @default(uuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  goal        String
+  daysPerWeek Int
+  location    String       // gym, home, outdoor
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  days        WorkoutDay[]
+}
+
+model WorkoutDay {
+  id            String            @id @default(uuid())
+  workoutPlanId String
+  workoutPlan   WorkoutPlan       @relation(fields: [workoutPlanId], references: [id], onDelete: Cascade)
+  dayNumber     Int               // 1 to 7
+  dayName       String
+  targetMuscles String
+  isRestDay     Boolean           @default(false)
+  exercises     WorkoutExercise[]
+}
+
+model WorkoutExercise {
+  id           String     @id @default(uuid())
+  workoutDayId String
+  workoutDay   WorkoutDay @relation(fields: [workoutDayId], references: [id], onDelete: Cascade)
+  name         String
+  muscleGroup  String
+  sets         Int
+  reps         String     // e.g. "8-12", "12-15", "30s"
+  restSec      Int        @default(60)
+  difficulty   String     // Beginner, Intermediate, Advanced
+  notes        String?
+  orderIndex   Int        @default(0)
+}
+
+model WorkoutSession {
+  id                 String   @id @default(uuid())
+  userId             String
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date               String   // YYYY-MM-DD
+  dayName            String
+  durationMin        Int      @default(45)
+  completedExercises String   // JSON array of completed exercise names
+  completed          Boolean  @default(true)
+  notes              String?
+  createdAt          DateTime @default(now())
+}
+
+model ProgressLog {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String   // YYYY-MM-DD
+  weightKg  Float?
+  waistCm   Float?
+  chestCm   Float?
+  armsCm    Float?
+  hipsCm    Float?
+  notes     String?
+  createdAt DateTime @default(now())
+
+  @@unique([userId, date])
+}
+
+model AIConversation {
+  id        String      @id @default(uuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mode      String      // food_guardian, craving, tomorrow, general_chat
+  title     String?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  messages  AIMessage[]
+}
+
+model AIMessage {
+  id             String         @id @default(uuid())
+  conversationId String
+  conversation   AIConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String         // user, assistant
+  content        String
+  metadata       String?        // JSON string with structured data
+  createdAt      DateTime       @default(now())
+}

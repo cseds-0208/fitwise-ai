@@ -1,0 +1,14 @@
+{
+  "name": "fitwise-ai-root",
+  "version": "1.0.0",
+  "description": "FitWise AI — Full-Stack AI-Powered Fitness, Nutrition & Food Guardian Web Application",
+  "scripts": {
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "seed": "cd backend && npx tsx src/prisma/seed.ts",
+    "build:backend": "cd backend && npm install && npm run build && npx prisma db push && npm run prisma:seed",
+    "build:frontend": "cd frontend && npm install && npm run build",
+    "build": "cd backend && npm install && npm run build && npx prisma db push && npm run prisma:seed && cd ../frontend && npm install && npm run build",
+    "start": "cd backend && node dist/server.js"
+  }
+}
