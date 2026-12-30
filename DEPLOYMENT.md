@@ -1,90 +1,38 @@
-# 🚀 FitWise AI — Deployment Guide (Railway & Vercel)
+# 🚀 FitWise AI — Deployment Guide (Vercel All-in-One)
 
-Yeh guide aapko FitWise AI ko live internet par deploy karne ke liye 2 best options provide karti hai:
-1. **Option 1 (Recommended): Railway All-in-One** (Sabse simple — Frontend, Backend aur Database ek hi platform par)
-2. **Option 2: Frontend on Vercel + Backend on Railway** (High performance frontend on Vercel CDN)
+## ⭐ Recommended: All-in-One on Vercel (Free, Easiest)
 
----
+This repository is pre-configured with [`vercel.json`](vercel.json) and [`api/index.js`](api/index.js) so both the **React frontend** and the **Express + Prisma API** deploy together as a single free Vercel project — **no separate Railway or database setup required**.
 
-## 📋 Step 0: GitHub Par Repository Push Karein
+> **Database note:** On Vercel serverless, the bundled SQLite database (`backend/prisma/dev.db` with 67 global foods and the `demo@fitwise.ai` account) is automatically copied to writable `/tmp/fitwise-dev.db` on cold start. The demo account and all 67 foods always work; new signups and logged entries persist within a warm instance and reset on cold starts/redeploys. *(For permanent storage across redeploys, switch Prisma to a free Postgres database such as Neon or Supabase and set `DATABASE_URL`.)*
 
-Aapka local Git repository initialize aur commit ho chuka hai. Bas GitHub par push karna hai:
+### Step-by-Step Vercel Setup
 
-1. [GitHub New Repository](https://github.com/new) par jayein.
-2. Repository name daalein: `fitwise-ai`
-3. Visibility: **Public** ya **Private** choose karein.
-4. *"Initialize with README"* ko **UNCHECK** rakhein (kyunki code already ready hai).
-5. "Create repository" button dabayein.
-6. Apne terminal mein yeh commands run karein (Replace `cseds-0208` with your GitHub username):
-
-```bash
-git remote add origin https://github.com/cseds-0208/fitwise-ai.git
-git push -u origin main
-```
-
----
-
-## 🌟 Option 1: Railway (All-in-One Full-Stack) — Recommended
-
-Is option mein aapko sirf 1 service deploy karni hoti hai. Express backend hi Vite frontend aur REST API dono ko handle karega.
-
-### Steps:
-1. [Railway.app](https://railway.app/) par jayein aur GitHub se login karein.
-2. Dashboard par **"New Project"** par click karein.
-3. **"Deploy from GitHub repo"** select karein aur `fitwise-ai` repository choose karein.
-4. Deployment start ho jayegi. Project card par click karein:
-   - **Settings Tab:**
-     - Scroll down karke **"Networking"** section mein **"Generate Domain"** par click karein. (Aapko `https://fitwise-ai-production.up.railway.app` jaisa live URL mil jayega).
-   - **Variables Tab:**
-     - Add following environment variables:
-       - `NODE_ENV` = `production`
-       - `DATABASE_URL` = `file:./dev.db`
-       - `JWT_SECRET` = `fitwise-super-secure-production-jwt-key-2026`
-       - *(Optional)* `GEMINI_API_KEY` = `your_gemini_key_if_you_have_one`
-5. Railway automatic build complete karega (`railway.json` configuration ke according).
-6. Generated URL open karein — aapki website live chal rahi hogi!
-
----
-
-## ⚡ Option 2: Split Deployment (Frontend on Vercel + Backend on Railway)
-
-Agar aap frontend ko Vercel ke ultra-fast CDN par aur backend API ko Railway par host karna chahte hain:
-
-### Part A: Backend on Railway
-1. [Railway.app](https://railway.app/) -> **"New Project"** -> **"Deploy from GitHub repo"** -> `fitwise-ai`.
-2. Settings mein:
-   - **Root Directory**: `backend` set karein.
-   - **Build Command**: `npm install && npm run build && npx prisma db push && npm run prisma:seed`
-   - **Start Command**: `node dist/server.js`
-   - **Networking**: Click **"Generate Domain"** (e.g. `https://fitwise-backend.up.railway.app`).
-3. Variables mein:
+1. Go to [vercel.com/new](https://vercel.com/new) and sign in with GitHub.
+2. Select **`cseds-0208/fitwise-ai`** and click **Import**.
+3. Keep these settings:
+   - **Framework Preset:** `Other` (auto-detected from `vercel.json`)
+   - **Root Directory:** `./` *(leave at repo root — do **not** set to `frontend`)*
+   - **Build / Install / Output commands:** leave defaults (already configured in `vercel.json`)
+4. **Environment Variables** *(add under "Environment Variables")*:
    - `NODE_ENV` = `production`
-   - `DATABASE_URL` = `file:./dev.db`
-   - `JWT_SECRET` = `fitwise-super-secure-production-jwt-key-2026`
-4. Deploy hone ke baad apna backend URL copy karein: `https://fitwise-backend.up.railway.app`.
+   - `JWT_SECRET` = `fitwise-super-secure-production-jwt-key-2026` *(or any random secret string)*
+   - *(Optional)* `GEMINI_API_KEY` = your Google Gemini API key (if omitted, the offline heuristic AI engine runs automatically)
+5. Click **Deploy**.
+6. Wait ~2 minutes — Vercel will build both `backend` and `frontend` and give you a live `https://*.vercel.app` URL!
 
-### Part B: Frontend on Vercel
-1. [Vercel.com](https://vercel.com/) par jayein aur GitHub se login karein.
-2. **"Add New Project"** par click karein aur `fitwise-ai` repository import karein.
-3. Configure Project:
-   - **Root Directory**: Edit par click karein aur `frontend` select karein.
-   - **Framework Preset**: `Vite` (automatic detect ho jayega).
-   - **Build Command**: `npm run build`
-   - **Output Directory**: `dist`
-4. **Environment Variables**:
-   - Key: `VITE_API_URL`
-   - Value: `https://fitwise-backend.up.railway.app/api` *(Apna Part A wala Railway URL daalein with `/api`)*
-5. Click **"Deploy"**.
-6. 1 minute mein aapka frontend live URL (`https://fitwise-ai.vercel.app`) ready ho jayega!
-   *(Note: SPA page-refresh fix ke liye `vercel.json` already project mein added hai).*
+### Post-Deploy Quick Check
+
+- Open `https://<your-app>.vercel.app/api/health` → should return `{ "status": "ok", ... }`
+- Open `https://<your-app>.vercel.app` → landing page loads
+- Click **1-Click Live Demo** → logs in as **Alex Rivera** (`demo@fitwise.ai` / `FitWise123!`)
+- Ask Food Guardian: *"Can I eat pizza tonight?"*
+- Test Diet Plan → **Replace Food** swap
 
 ---
 
-## 🎯 Verification Checklist Post-Deployment
+## Alternative: Railway / Render (Persistent Single Container)
 
-- [ ] Landing page loads with dark/light theme
-- [ ] Click **"1-Click Demo Login"** (Email: `demo@fitwise.ai`, Password: `FitWise123!`)
-- [ ] Dashboard shows Alex Rivera's calories, protein, water rings
-- [ ] Food Guardian test: Ask *"Can I eat pizza tonight?"*
-- [ ] Diet Plan: Test 1-click **"Replace Food"**
-- [ ] Workout Tracker: Mark exercise done & check streak animation
+Both [`railway.json`](railway.json) and [`render.yaml`](render.yaml) are also fixed to run `npx prisma generate` before `tsc` build (`npm run build`), using the committed SQLite database (`backend/prisma/dev.db`).
+- **Environment variables:** `NODE_ENV=production`, `DATABASE_URL=file:./dev.db`, `JWT_SECRET=<strong-secret>`, optional `GEMINI_API_KEY`.
+- **Start command:** `npm run start`.
